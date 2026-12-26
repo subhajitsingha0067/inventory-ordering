@@ -1,13 +1,12 @@
 # Inventory and Order Management
 
-A small Express API with a basic React frontend. It uses JavaScript, PostgreSQL, and JWT authentication.
+An Express and PostgreSQL inventory API built with JavaScript and Drizzle. The project also includes a React frontend and a Postman collection.
 
-## Run the backend
-
-1. Install Node.js and PostgreSQL.
-2. Create a database, for example `inventory_db`.
-3. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` and `JWT_SECRET`.
-4. In a terminal, run:
+## Backend setup
+keep teh port as 3000 as test cases in postman documentation and frontend api fetches are at :3000
+1. Create a PostgreSQL database such as `inventory_db`.
+2. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` and `JWT_SECRET`.
+3. Run the following commands from the project root.
 
 ```bash
 cd backend
@@ -16,11 +15,80 @@ npm run db:push
 npm run dev
 ```
 
-The API runs at `http://localhost:3000`.
+The API defaults to `http://localhost:3000`.
 
-## Run the frontend
+## API routes
 
-In another terminal, run:
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | Public | Create a user |
+| POST | `/auth/login` | Public | Log in and receive a JWT |
+| POST | `/auth/logout` | Signed in | Return a logout response |(jwt isnt invalidated as of now and has expiry period)
+| GET | `/products` | Signed in | Get active products |
+| GET | `/products/:id` | Public | Get an active product |
+| POST | `/products/add` | Signed in | Add a product |
+| PATCH | `/products/update/:id` | Seller | Update an active product |
+| DELETE | `/products/delete/:id` | Seller | delete(set active to false ) a product |
+| POST | `/orders/add` | Signed in | Order one product |
+| GET | `/orders/get` | Signed in | Get the signed-in user's orders |
+| GET | `/orders/get/:id` | Order owner | Get order details |
+
+Send the login token in the `Authorization` header as `Bearer <token>`. 
+Registration returns the user account. 
+Log in afterward to obtain the token.
+
+ 
+Deletion of a product keeps it in the db table but turns its active status to false so that deleted products can still be showed in already occured orders.
+
+
+
+Product categories use the PostgreSQL enum values `cloth`, `stationery`, and `food` for this minimal inventory system.
+
+## Example request bodies
+
+Registration
+
+```json
+{"name":"subhz","email":"subhz@google.com","password":"subhz123"}
+```
+
+Login
+
+```json
+{"email":"subhz@google.com","password":"subhz123"}
+```
+
+Add product
+
+```json
+{"name":"Notebook","price":5,"stock":20,"category":"stationery"}
+```
+
+Update product
+
+```json
+{"stock":30}
+```
+
+Create order
+
+```json
+{"productId":"00000000-0000-4000-8000-000000000001","quantity":2}    product id can be gotten via getproduct by id endpoint or getProcuts 
+```
+
+## Postman
+
+Import `postman/Inventory-Order-API.postman_collection.json`. The collection defaults to `http://localhost:3000`.
+
+1. Register for account creation, then run Login. The Login request saves the returned token in the collection.
+2. Run Add product to save its ID as `productId`, or set that variable to an existing product ID.
+3. Run Create order to save its ID as `orderId`, then use Get order.
+
+Update and deactivate requests require the seller's token.
+
+## Frontend
+
+The React app can be started with the commands below in another terminal.
 
 ```bash
 cd frontend
@@ -28,44 +96,36 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal. The frontend calls the API at `http://localhost:3000`. You can set `VITE_API_URL` in `frontend/.env` to use another API URL.
+The frontend defaults to `http://localhost:3000`. 
 
-## API routes
 
-| Method | Route | Access | Purpose |
-| --- | --- | --- | --- |
-| POST | `/auth/register` | Public | Create a user account |
-| POST | `/auth/login` | Public | Log in and receive a JWT |
-| GET | `/products` | Public | Get all products |
-| GET | `/products/:id` | Public | Get one product |
-| POST | `/products` | Signed in | Add a product |
-| PATCH | `/products/:id` | Signed in | Update a product |
-| DELETE | `/products/:id` | Signed in | Delete a product |
-| POST | `/orders` | Signed in | Create an order |
-| GET | `/orders/:id` | Order owner | Get order details |
 
-Send the JWT in `Authorization: Bearer <token>`. Registration creates a user. Any signed-in user can add a product, and the API records that user as its seller. Product lists show the seller name. Sellers can update or deactivate only their own products. Deactivated products are hidden from browsing and cannot be ordered; their rows remain for order history. Users can only view their own orders.
 
-Product category is a PostgreSQL enum. The only allowed values are `cloth`, `stationery`, and `food`; the React form offers those three choices.
+ Architecture explanation
 
-## Example request bodies
+### Folder and module structure
 
-Register: `{"name":"Sam","email":"sam@example.com","password":"secret123"}`
+- `backend/src/routes` mounts and maps endpoints to middleware and controllers.
+- `backend/src/controllers` handles request response activity to be showed via endpoints.
+- `backend/src/models/schema.js` defines users, products, orders, and order items. The schema includes foreign keys and checks for prices, stock, and quantities.
+- `backend/src/db` configures the PostgreSQL pool and Drizzle client.
+- `backend/src/middleware` handles authentication and validation. Zod schemas live in `backend/src/validators`.
+- Order creation uses a transaction to check stock, create the order and item, and reduce stock.
 
-Product: `{"name":"Notebook","price":5,"stock":20,"category":"cloth"}`. The API gets the seller ID from the signed-in user.
+### Database choice
 
-Order: `{"productId":"00000000-0000-4000-8000-000000000001","quantity":2}`. Each request creates one order for one product.
+PostgreSQL is used as the assignment befits a relational db for relationships between users, products, orders, and order items.
+Also endpoint lookup is easier with table joins in sql.
+Its transactions and row locking allow order creation and stock reduction to happen together. 
+Product categories are stored as an enum with three allowed values.
 
-## Architecture notes
+### Error handling
 
-- `src/routes` maps URL paths to middleware and controller functions.
-- `src/controllers` contains the request handling and Drizzle queries.
-- `src/models/schema.js` defines users, products, orders, and order items with Drizzle. Product categories use a PostgreSQL enum; foreign keys and checks protect integer prices, stock, and quantities. `npm run db:push` applies the schema to PostgreSQL.
-- `src/db` creates a PostgreSQL connection pool and Drizzle client. PostgreSQL fits this project because orders and their items need related records and a transaction for stock changes.
-- `src/middleware` handles JWT checks and request validation. The final Express error handler returns consistent JSON errors.
-- Passwords are hashed with bcrypt. JWTs carry a user's ID. Signed-in users can manage products, and users can only view their own orders.
-- For more users, add pagination and indexes, keep using the connection pool, and run multiple API instances behind a load balancer. A production deployment should also add request limits and monitoring.
+Controllers and middleware use `ApiError` for expected failures such as missing products or insufficient stock. 
+The Express error handler returns a JSON response with the status code, message, and any validation errors. 
 
-## Postman
 
-Import `postman/Inventory-Order-API.postman_collection.json`. Set the collection's `baseUrl` variable to `http://localhost:3000`. After login or registration, copy `data.token` into the `token` variable.
+### Authentication and roles
+jwt auth and seller role based access to patch/delete methods are implemented.
+Registration and login are implemented, and protected routes use a JWT to identify the signed-in user. Product changes are limited to the seller, and users can view their own orders. If the system later needs administrators, a user role could be stored in the users table and checked by middleware on routes that require that role.
+

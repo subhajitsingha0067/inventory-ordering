@@ -48,3 +48,10 @@ export const login = async (req, res) => {
   const publicUser = { id: user.id, name: user.name, email: user.email };
   return res.status(200).json(new ApiResponse(200, { user: publicUser, token: makeToken(publicUser) }, "Login successful"));
 };
+
+
+export const logout = (req, res) => {
+  return res
+    .status(200)
+    .json(new ApiResponse(200, {}, "Logged out successfully"));
+};

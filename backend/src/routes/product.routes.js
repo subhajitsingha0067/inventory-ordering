@@ -9,11 +9,11 @@ const router = express.Router();
 
 
 
-router.get("/", getProducts);
+router.get("/",verifyJWT, getProducts);
 router.get("/:id", validateId, getProductById);
-router.post("/", verifyJWT, validate(productSchema), addProduct);
-router.patch("/:id", verifyJWT, validateId, validate(updateProductSchema), updateProduct);
-router.delete("/:id", verifyJWT, validateId, deleteProduct);
+router.post("/add", verifyJWT, validate(productSchema), addProduct);
+router.patch("/update/:id", verifyJWT, validateId, validate(updateProductSchema), updateProduct);
+router.delete("/delete/:id", verifyJWT, validateId, deleteProduct);
 
 
 

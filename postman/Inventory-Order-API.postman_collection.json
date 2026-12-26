@@ -55,13 +55,45 @@
           "raw": "{\n  \"email\": \"sam@example.com\",\n  \"password\": \"secret123\"\n}"
         },
         "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code >= 200 && pm.response.code < 300) {",
+              "  pm.collectionVariables.set(\"token\", pm.response.json().data.token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/logout"
       }
     },
     {
       "name": "Get products",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/products"
+        "url": "{{baseUrl}}/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
       }
     },
     {
@@ -87,10 +119,23 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Notebook\",\n  \"price\": 5,\n  \"stock\": 20,\n  \"category\": \"cloth\"\n}"
+          "raw": "{\n  \"name\": \"Notebook\",\n  \"price\": 5,\n  \"stock\": 20,\n  \"category\": \"stationery\"\n}"
         },
-        "url": "{{baseUrl}}/products"
-      }
+        "url": "{{baseUrl}}/products/add"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code >= 200 && pm.response.code < 300) {",
+              "  pm.collectionVariables.set(\"productId\", pm.response.json().data.id);",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Update product",
@@ -110,7 +155,7 @@
           "mode": "raw",
           "raw": "{\n  \"stock\": 30\n}"
         },
-        "url": "{{baseUrl}}/products/{{productId}}"
+        "url": "{{baseUrl}}/products/update/{{productId}}"
       }
     },
     {
@@ -123,7 +168,7 @@
             "value": "Bearer {{token}}"
           }
         ],
-        "url": "{{baseUrl}}/products/{{productId}}"
+        "url": "{{baseUrl}}/products/delete/{{productId}}"
       }
     },
     {
@@ -144,8 +189,21 @@
           "mode": "raw",
           "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 2\n}"
         },
-        "url": "{{baseUrl}}/orders"
-      }
+        "url": "{{baseUrl}}/orders/add"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code >= 200 && pm.response.code < 300) {",
+              "  pm.collectionVariables.set(\"orderId\", pm.response.json().data.id);",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Get order",
@@ -157,7 +215,34 @@
             "value": "Bearer {{token}}"
           }
         ],
-        "url": "{{baseUrl}}/orders/{{orderId}}"
+        "url": "{{baseUrl}}/orders/get/{{orderId}}"
+      }
+    },
+    {
+      "name": "Get my orders",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/orders/get"
+      }
+    },
+    {
+      "name": "Get individual order details",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/orders/get/{{orderId}}",
+        "description": "Fetch one order and its item details using the orderId collection variable."
       }
     }
   ]

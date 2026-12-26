@@ -90,3 +90,18 @@ export const getOrderById = async (req, res) => {
 
   return res.status(200).json(new ApiResponse(200, { ...order, item }, "Order fetched successfully"));
 };
+
+
+
+
+export const getOrders = async (req, res) => {
+  const { id: userId } = req.user;
+
+  const userOrders = await db.select()
+    .from(orders)
+    .where(eq(orders.userId, userId));
+
+  return res.status(200).json(
+    new ApiResponse(200, userOrders, "Orders fetched successfully")
+  );
+};
