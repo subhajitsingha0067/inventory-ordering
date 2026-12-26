@@ -101,7 +101,7 @@ The frontend defaults to `http://localhost:3000`.
 
 
 
- Architecture explanation
+###### Part D- Architecture explanation ######
 
 ### Folder and module structure
 
@@ -122,15 +122,19 @@ Product categories are stored as an enum with three allowed values.
 ### Error handling
 
 Controllers and middleware use `ApiError` for expected failures such as missing products or insufficient stock. 
+each specific error case is handled via this ApiError handler with specific descriptive error messages.
 The Express error handler returns a JSON response with the status code, message, and any validation errors. 
+zod has been used for input validation .
 
 
 ### Authentication and roles
 jwt auth and seller role based access to patch/delete methods are implemented.
 Registration and login are implemented, and protected routes use a JWT to identify the signed-in user. Product changes are limited to the seller, and users can view their own orders. If the system later needs administrators, a user role could be stored in the users table and checked by middleware on routes that require that role.
 
+Further rbac can be implemented by making seller and buyer specific roles and admin roles for highest authorized access.
+
 
 
 ### Handling a larger number of users
 
-As the number of users increases, pagination can be used to retrieve products and orders in smaller batches. Database indexeing and redis caching can improve query faster. Multiple backend instances can be deployed behind a load balancer to distribute incoming requests. PostgreSQL read replicas can handle some read requests, reducing the load on the primary database. Order creation and stock updates should continue to use the primary database and transactions to maintain accurate inventory levels.Or sharding can be implemented as the server size increases....
+As the number of users increases, pagination can be used to retrieve products and orders in smaller batches. Database indexeing and Redis caching can improve query faster. Multiple backend instances can be deployed behind a load balancer to distribute incoming requests. PostgreSQL read replicas can handle some read requests, reducing the load on the primary database. Order creation and stock updates should continue to use the primary database and transactions to maintain accurate inventory levels.Or sharding can be implemented as the server size increases....
